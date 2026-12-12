@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Crop And Lock
+Comment=Crop a window region into a live thumbnail or crop the window itself
+Exec=AppRun
+Icon=crop-lock
+Categories=Utility;
+Terminal=false

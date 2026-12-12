@@ -1,0 +1,103 @@
+#!/bin/sh
+# Crop And Lock AppImage launcher.
+# Syncs the bundled GNOME Shell extension, enables it, and registers itself for autostart.
+#   ./CropAndLock.AppImage              enable (also what autostart runs on every login)
+#   ./CropAndLock.AppImage --uninstall  remove extension + autostart entry
+UUID=crop-lock@local
+EXT="$HOME/.local/share/gnome-shell/extensions/$UUID"
+AUTOSTART="$HOME/.config/autostart/crop-lock.desktop"
+SELF="${APPIMAGE:-$0}"
+
+msg() { [ "$1" = "--autostart" ] || notify-send -a "Crop And Lock" "Crop And Lock" "$2" 2>/dev/null || echo "$2"; }
+remove_from_enabled() {
+    gsettings set org.gnome.shell enabled-extensions \
+        "$(gsettings get org.gnome.shell enabled-extensions | sed "s/, '$UUID'//; s/'$UUID', //; s/'$UUID'//")"
+}
+
+usage() {
+    cat <<'HELP'
+Crop And Lock - PowerToys-style Crop And Lock for GNOME (Wayland and X11).
+
+Usage: CropAndLock-x86_64.AppImage [OPTION]
+
+Options:
+  (none)        Install or update the GNOME Shell extension, enable it, and start it
+                on every login. The first install needs one logout/login.
+  --uninstall   Disable and remove the extension and the autostart entry.
+  --autostart   Same as no option, but silent (used by the login autostart entry).
+  --help, -h    Show this help.
+
+Hotkeys (with the window you want to crop focused):
+  Super+Ctrl+Shift+T   Thumbnail: drag a box over the window to get a live, cropped
+                       copy in its own frame. Drag the title bar to move, drag edges
+                       or corners (or scroll) to resize, x to close, double-click the
+                       title to focus the original window.
+  Super+Ctrl+Shift+R   Reparent: drag a box to crop the window itself. It stays
+                       usable and on top. Edges/corners zoom it without changing the
+                       original window's size. x or the hotkey again restores it.
+  Esc / right-click    Cancel a selection (it also cancels itself after 30 s).
+
+Change a hotkey:
+  gsettings --schemadir ~/.local/share/gnome-shell/extensions/crop-lock@local/schemas \
+    set org.gnome.shell.extensions.crop-lock thumbnail-hotkey "['<Super><Control><Shift>t']"
+  (key names: thumbnail-hotkey, reparent-hotkey)
+HELP
+}
+
+case "$1" in
+    --help|-h) usage; exit 0 ;;
+    ""|--autostart|--uninstall) ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+esac
+
+if [ "$1" = "--uninstall" ]; then
+    gnome-extensions disable "$UUID" 2>/dev/null
+    remove_from_enabled
+    rm -rf "$EXT" "$AUTOSTART"
+    msg "" "Removed. Log out once to fully unload."
+    exit 0
+fi
+
+mkdir -p "$(dirname "$AUTOSTART")"
+cat > "$AUTOSTART" <<DESK
+[Desktop Entry]
+Type=Application
+Name=Crop And Lock
+Exec="$SELF" --autostart
+Icon=crop-lock
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+DESK
+
+# Copy the extension out of the AppImage mount (the mount disappears when we exit).
+if ! diff -rq "$APPDIR/$UUID" "$EXT" >/dev/null 2>&1; then
+    # GNOME Shell caches extension code for the whole session. If this session already knows
+    # the extension, enabling it now would run the OLD code from memory, so keep it off until
+    # the next login, where autostart runs us again and enables the fresh copy.
+    stale=0
+    gnome-extensions info "$UUID" >/dev/null 2>&1 && stale=1
+    rm -rf "$EXT"
+    mkdir -p "$(dirname "$EXT")"
+    cp -r "$APPDIR/$UUID" "$EXT"
+    if [ "$stale" = 1 ]; then
+        gnome-extensions disable "$UUID" 2>/dev/null
+        remove_from_enabled
+        msg "$1" "Updated. Log out and back in once to load the new version."
+        exit 0
+    fi
+fi
+
+case "$(gsettings get org.gnome.shell enabled-extensions)" in
+    *"'$UUID'"*) ;;
+    "@as []") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
+    *) gsettings set org.gnome.shell enabled-extensions \
+        "$(gsettings get org.gnome.shell enabled-extensions | sed "s/]\$/, '$UUID']/")" ;;
+esac
+gnome-extensions enable "$UUID" 2>/dev/null
+
+if gnome-extensions info "$UUID" 2>/dev/null | grep -q 'State: ACTIVE'; then
+    msg "$1" "Running. Super+Ctrl+Shift+T = thumbnail, Super+Ctrl+Shift+R = crop window. Esc cancels."
+else
+    msg "$1" "Installed. Log out and back in once to activate, then use Super+Ctrl+Shift+T / R."
+fi
+exit 0

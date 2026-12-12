@@ -1,0 +1,1 @@
+{"uuid": "testhook@local", "name": "test hook", "description": "Test-only: exposes shell modules to D-Bus Eval.", "shell-version": ["50"]}

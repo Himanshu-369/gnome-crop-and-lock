@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.crop-lock" path="/org/gnome/shell/extensions/crop-lock/">
+    <key name="thumbnail-hotkey" type="as">
+      <default>['&lt;Super&gt;&lt;Control&gt;&lt;Shift&gt;t']</default>
+      <summary>Create a cropped live thumbnail of the focused window</summary>
+    </key>
+    <key name="reparent-hotkey" type="as">
+      <default>['&lt;Super&gt;&lt;Control&gt;&lt;Shift&gt;r']</default>
+      <summary>Crop the focused window itself (press again to restore)</summary>
+    </key>
+  </schema>
+</schemalist>

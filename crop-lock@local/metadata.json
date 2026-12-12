@@ -1,0 +1,7 @@
+{
+  "uuid": "crop-lock@local",
+  "name": "Crop And Lock",
+  "description": "PowerToys-style Crop And Lock. Super+Ctrl+Shift+T: live cropped thumbnail of the focused window. Super+Ctrl+Shift+R: crop the focused window itself (interactive); press again on it to restore.",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.crop-lock"
+}
