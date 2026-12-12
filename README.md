@@ -32,6 +32,7 @@ Select any part of a window and either get a **live, cropped copy** of it or **c
 - [Building from source](#building-from-source)
 - [Testing](#testing)
 - [Project layout](#project-layout)
+- [License](#license)
 
 ---
 
@@ -310,3 +311,9 @@ test/
   testhook@local/         test-only helper extension (never shipped)
 docs/                     screenshots used in this README
 ```
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Himanshu-369
